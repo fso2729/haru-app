@@ -7,6 +7,19 @@ const KEYS = {
   SHARE_ALERTS: "haru:share_alerts",
 } as const;
 
+// localStorage への書き込みを安全に行う。
+// プライベートブラウジングや容量超過（QuotaExceededError）でも
+// アプリをクラッシュさせず、書き込みの成否だけを返す。
+function safeSet(key: string, value: string): boolean {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (e) {
+    console.error(`localStorage への保存に失敗しました (${key}):`, e);
+    return false;
+  }
+}
+
 // --- Profile ---
 export function loadProfile(): UserProfile | null {
   try {
@@ -18,7 +31,7 @@ export function loadProfile(): UserProfile | null {
 }
 
 export function saveProfile(profile: UserProfile): void {
-  localStorage.setItem(KEYS.PROFILE, JSON.stringify(profile));
+  safeSet(KEYS.PROFILE, JSON.stringify(profile));
 }
 
 // --- Messages ---
@@ -34,7 +47,7 @@ export function loadMessages(): Message[] {
 export function saveMessages(messages: Message[]): void {
   // 最新500件のみ保持
   const trimmed = messages.slice(-500);
-  localStorage.setItem(KEYS.MESSAGES, JSON.stringify(trimmed));
+  safeSet(KEYS.MESSAGES, JSON.stringify(trimmed));
 }
 
 // --- Mood Log ---
@@ -50,7 +63,7 @@ export function loadMoodLog(): MoodEntry[] {
 export function appendMoodEntry(entry: MoodEntry): void {
   const log = loadMoodLog();
   log.push(entry);
-  localStorage.setItem(KEYS.MOOD_LOG, JSON.stringify(log.slice(-1000)));
+  safeSet(KEYS.MOOD_LOG, JSON.stringify(log.slice(-1000)));
 }
 
 // --- Share Alerts（同意ベース見守り） ---
@@ -66,7 +79,7 @@ export function loadShareAlerts(): ShareAlert[] {
 export function appendShareAlert(alert: ShareAlert): void {
   const alerts = loadShareAlerts();
   alerts.push(alert);
-  localStorage.setItem(KEYS.SHARE_ALERTS, JSON.stringify(alerts.slice(-200)));
+  safeSet(KEYS.SHARE_ALERTS, JSON.stringify(alerts.slice(-200)));
 }
 
 export function updateShareAlert(
@@ -76,9 +89,15 @@ export function updateShareAlert(
   const alerts = loadShareAlerts().map((a) =>
     a.id === id ? { ...a, ...patch } : a,
   );
-  localStorage.setItem(KEYS.SHARE_ALERTS, JSON.stringify(alerts));
+  safeSet(KEYS.SHARE_ALERTS, JSON.stringify(alerts));
 }
 
 export function clearAll(): void {
-  Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
+  Object.values(KEYS).forEach((k) => {
+    try {
+      localStorage.removeItem(k);
+    } catch (e) {
+      console.error(`localStorage の削除に失敗しました (${k}):`, e);
+    }
+  });
 }
