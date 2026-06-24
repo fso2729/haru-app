@@ -1,0 +1,21 @@
+{
+  "projectId": "6f4569fd-608e-4672-bba0-05e7a39103ca",
+  "pkg": "haru-app",
+  "globalName": "haruApp",
+  "shape": "package",
+  "srcDir": "src/components",
+  "tsconfig": "tsconfig.app.json",
+  "buildCmd": "npm run build && cp dist/assets/index-*.css dist/tailwind-compiled.css",
+  "cssEntry": "dist/tailwind-compiled.css",
+  "readmeHeader": ".design-sync/conventions.md",
+  "componentSrcMap": {
+    "BottomNav": "src/components/BottomNav.tsx",
+    "CharacterAvatar": "src/components/CharacterAvatar.tsx",
+    "ChatBubble": "src/components/ChatBubble.tsx",
+    "ChatInput": "src/components/ChatInput.tsx",
+    "ConsentCard": "src/components/ConsentCard.tsx",
+    "HaruAvatar": "src/components/HaruAvatar.tsx",
+    "MemoryRouter": null,
+    "SupportCard": "src/components/SupportCard.tsx"
+  }
+}
