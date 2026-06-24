@@ -4,6 +4,8 @@ import { ChatPage } from "./pages/ChatPage";
 import { MoodPage } from "./pages/MoodPage";
 import { AdminPage } from "./pages/AdminPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
+import { TermsPage } from "./pages/TermsPage";
 import { loadProfile } from "./lib/storage";
 
 function RootRedirect() {
@@ -21,6 +23,8 @@ export default function App() {
         <Route path="/mood" element={<MoodPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin" element={<AdminPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

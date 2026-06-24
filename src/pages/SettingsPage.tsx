@@ -86,6 +86,20 @@ export function SettingsPage() {
             ハルは学校や生活の悩みを抱える子どもたちに寄り添うAIサポーターです。
             深刻な悩みには専門の支援機関をご利用ください。
           </p>
+          <div className="flex gap-4">
+            <button
+              onClick={() => navigate("/privacy")}
+              className="text-xs text-violet-500 hover:underline"
+            >
+              プライバシーポリシー
+            </button>
+            <button
+              onClick={() => navigate("/terms")}
+              className="text-xs text-violet-500 hover:underline"
+            >
+              利用規約
+            </button>
+          </div>
         </section>
 
         {/* 相談窓口 */}

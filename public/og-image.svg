@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#7c3aed;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4c1d95;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="glow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#a78bfa;stop-opacity:0.3" />
+      <stop offset="100%" style="stop-color:#7c3aed;stop-opacity:0" />
+    </linearGradient>
+    <filter id="blur">
+      <feGaussianBlur stdDeviation="40"/>
+    </filter>
+  </defs>
+
+  <!-- background -->
+  <rect width="1200" height="630" fill="url(#bg)"/>
+
+  <!-- decorative circles -->
+  <circle cx="100" cy="100" r="200" fill="url(#glow)" filter="url(#blur)"/>
+  <circle cx="1100" cy="530" r="250" fill="url(#glow)" filter="url(#blur)"/>
+  <circle cx="600" cy="600" r="150" fill="#a78bfa" opacity="0.1" filter="url(#blur)"/>
+
+  <!-- card background -->
+  <rect x="60" y="60" width="1080" height="510" rx="32" fill="white" opacity="0.08"/>
+
+  <!-- haru logo area -->
+  <circle cx="200" cy="240" r="90" fill="white" opacity="0.12"/>
+  <!-- lightning bolt icon (simplified) -->
+  <text x="200" y="265" text-anchor="middle" font-size="80" fill="white">⚡</text>
+
+  <!-- app name -->
+  <text x="330" y="195" font-family="'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="72" font-weight="900" fill="white">ハル</text>
+  <text x="330" y="255" font-family="'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="28" font-weight="400" fill="#c4b5fd">haru-app</text>
+
+  <!-- tagline -->
+  <text x="200" y="370" font-family="'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="38" font-weight="700" fill="white">いつでも話せる友達</text>
+
+  <!-- description -->
+  <text x="200" y="435" font-family="'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="24" fill="#ddd6fe">学校や生活の悩みを抱える子どもに寄り添うAIチャット</text>
+
+  <!-- features -->
+  <rect x="200" y="475" width="180" height="46" rx="23" fill="white" opacity="0.15"/>
+  <text x="290" y="504" text-anchor="middle" font-family="'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="18" fill="white">💬 会話</text>
+
+  <rect x="400" y="475" width="180" height="46" rx="23" fill="white" opacity="0.15"/>
+  <text x="490" y="504" text-anchor="middle" font-family="'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="18" fill="white">📊 きろく</text>
+
+  <rect x="600" y="475" width="240" height="46" rx="23" fill="white" opacity="0.15"/>
+  <text x="720" y="504" text-anchor="middle" font-family="'Hiragino Sans', 'Noto Sans JP', sans-serif" font-size="18" fill="white">🔒 端末内保存</text>
+
+  <!-- url -->
+  <text x="1140" y="590" text-anchor="end" font-family="'Helvetica Neue', Arial, sans-serif" font-size="20" fill="#a78bfa">haru-app.vercel.app</text>
+</svg>
