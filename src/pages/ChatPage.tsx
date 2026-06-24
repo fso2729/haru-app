@@ -5,10 +5,17 @@ import { ChatBubble } from "../components/ChatBubble";
 import { ChatInput } from "../components/ChatInput";
 import { HaruAvatar } from "../components/HaruAvatar";
 import { SupportCard } from "../components/SupportCard";
+import { ConsentCard } from "../components/ConsentCard";
 import { BottomNav } from "../components/BottomNav";
 import { SUPPORT_RESOURCES } from "../utils/distressRules";
-import { loadMessages, loadProfile } from "../lib/storage";
-import type { Message } from "../types";
+import {
+  appendShareAlert,
+  loadMessages,
+  loadProfile,
+  loadShareAlerts,
+} from "../lib/storage";
+import { createShareAlert, shouldAskConsent } from "../lib/consent";
+import type { DistressLevel, Message, ShareConsent } from "../types";
 
 // ─── 定数 ───────────────────────────────────────────
 const FIVE_MIN = 5 * 60 * 1000;
@@ -113,14 +120,37 @@ export function ChatPage() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
   const [showSupport, setShowSupport] = useState(false);
+  // 同意質問を表示中の辛さレベル（null = 非表示）
+  const [consentScore, setConsentScore] = useState<DistressLevel | null>(null);
 
-  // 辛さレベル4以上を検知したらサポートカードを表示
+  // 辛さレベル4以上を検知したらサポートカードと同意質問を表示
   // （エフェクトではなくレンダー中の条件付きsetStateで前回値と比較するパターン）
   const [prevDistress, setPrevDistress] = useState(distressLevel);
   if (distressLevel !== prevDistress) {
     setPrevDistress(distressLevel);
-    if (distressLevel >= 4) setShowSupport(true);
+    if (distressLevel >= 4) {
+      setShowSupport(true);
+      // クールダウン内に聞いたばかりなら再質問しない
+      if (consentScore === null && shouldAskConsent(loadShareAlerts())) {
+        setConsentScore(distressLevel);
+      }
+    }
   }
+
+  const handleConsentChoice = useCallback(
+    (consent: ShareConsent) => {
+      if (consentScore === null) return;
+      const lastUser = [...messages].reverse().find((m) => m.role === "user");
+      appendShareAlert(
+        createShareAlert({
+          score: consentScore,
+          consent,
+          lastUserText: lastUser?.content ?? "",
+        }),
+      );
+    },
+    [consentScore, messages],
+  );
 
   // ─── スクロール追従 ──────────────────────────────────
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
@@ -218,6 +248,14 @@ export function ChatPage() {
               閉じる
             </button>
           </div>
+        )}
+
+        {/* 同意ベース見守り：大人への共有を本人に確認 */}
+        {consentScore !== null && (
+          <ConsentCard
+            onChoice={handleConsentChoice}
+            onClose={() => setConsentScore(null)}
+          />
         )}
 
         <div ref={bottomRef} className="h-1" />

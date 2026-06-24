@@ -33,3 +33,20 @@ export type MoodEntry = {
   score: DistressLevel;
   messageId: string;
 };
+
+// --- 同意ベース見守り（学校・フリースクール導入向け Phase 1） ---
+
+export type ShareConsent = "granted" | "declined";
+
+export type AlertStatus = "open" | "in_progress" | "resolved";
+
+export type ShareAlert = {
+  id: string;
+  createdAt: string; // ISO string
+  score: DistressLevel;
+  // 本人が共有に同意したときだけ抜粋を保持する。declined の場合は常に空文字
+  excerpt: string;
+  consent: ShareConsent;
+  status: AlertStatus;
+  note?: string; // 支援者の対応メモ
+};

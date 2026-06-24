@@ -1,9 +1,17 @@
+import { useState } from "react";
 import {
-  loadMessages,
   loadMoodLog,
   loadProfile,
+  loadShareAlerts,
+  updateShareAlert,
   clearAll,
 } from "../lib/storage";
+import type { AlertStatus } from "../types";
+
+// 支援者（見守り）ダッシュボード。
+// 表示するのは「本人が共有に同意したサイン」と統計のみで、会話本文は見せない
+// （見守りと監視の境界の実装。docs/requirements-school.md 参照）。
+// ルートとファイル名は歴史的経緯で admin のまま。
 
 const LEVEL_LABELS: Record<number, string> = {
   1: "ふつう",
@@ -21,19 +29,40 @@ const LEVEL_COLORS: Record<number, string> = {
   5: "#EF4444",
 };
 
+const STATUS_LABELS: Record<AlertStatus, string> = {
+  open: "未対応",
+  in_progress: "対応中",
+  resolved: "対応済み",
+};
+
 export function AdminPage() {
   const profile = loadProfile();
-  const messages = loadMessages();
   const moodLog = loadMoodLog();
+  const [alerts, setAlerts] = useState(loadShareAlerts);
 
-  const alerts = moodLog.filter((e) => e.score >= 4);
-  const recentAlerts = alerts.slice(-10).reverse();
+  const refresh = () => setAlerts(loadShareAlerts());
 
-  const userMessages = messages.filter((m) => m.role === "user");
+  const sharedAlerts = alerts
+    .filter((a) => a.consent === "granted")
+    .slice()
+    .reverse();
+  const declinedCount = alerts.filter((a) => a.consent === "declined").length;
+  const openCount = sharedAlerts.filter((a) => a.status === "open").length;
+
   const avgScore =
     moodLog.length > 0
       ? (moodLog.reduce((s, e) => s + e.score, 0) / moodLog.length).toFixed(1)
       : "—";
+
+  const handleStatusChange = (id: string, status: AlertStatus) => {
+    updateShareAlert(id, { status });
+    refresh();
+  };
+
+  const handleNoteSave = (id: string, note: string) => {
+    updateShareAlert(id, { note });
+    refresh();
+  };
 
   const handleClear = () => {
     if (window.confirm("全データを削除しますか？この操作は元に戻せません。")) {
@@ -47,14 +76,23 @@ export function AdminPage() {
       {/* ヘッダー */}
       <div className="bg-white border-b border-gray-200 px-4 py-4">
         <h1 className="font-bold text-gray-800 text-lg">
-          管理者ダッシュボード
+          支援者ダッシュボード（見守り）
         </h1>
         <p className="text-xs text-gray-400 mt-0.5">
-          ※ 表示されるのはこの端末（ブラウザ）に保存されたデータのみです
+          表示されるのは本人が共有に同意したサインのみ。会話の本文は見られません
         </p>
       </div>
 
       <div className="px-4 py-4 space-y-4">
+        {/* 未対応アラートの注意喚起 */}
+        {openCount > 0 && (
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-3">
+            <p className="text-sm font-semibold text-red-600">
+              ⚠️ 未対応のサインが {openCount} 件あります
+            </p>
+          </div>
+        )}
+
         {/* ユーザー情報 */}
         <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
           <h2 className="text-sm font-semibold text-gray-600 mb-3">
@@ -81,13 +119,13 @@ export function AdminPage() {
         {/* サマリー */}
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: "総メッセージ", value: userMessages.length, unit: "件" },
             {
               label: "記録日数",
               value: new Set(moodLog.map((e) => e.date)).size,
               unit: "日",
             },
             { label: "平均スコア", value: avgScore, unit: "/ 5" },
+            { label: "共有サイン", value: sharedAlerts.length, unit: "件" },
           ].map(({ label, value, unit }) => (
             <div
               key={label}
@@ -100,64 +138,93 @@ export function AdminPage() {
           ))}
         </div>
 
-        {/* アラート */}
+        {/* 共有OKのサイン */}
         <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
           <h2 className="text-sm font-semibold text-gray-600 mb-3">
-            ⚠️ 辛さレベル4以上のアラート（直近10件）
+            💬 本人が「つたえていいよ」と言ったサイン
           </h2>
-          {recentAlerts.length === 0 ? (
-            <p className="text-sm text-gray-400">アラートなし</p>
+          {sharedAlerts.length === 0 ? (
+            <p className="text-sm text-gray-400">
+              共有されたサインはありません
+            </p>
           ) : (
-            <div className="space-y-2">
-              {recentAlerts.map((entry) => {
-                const msg = messages.find((m) => m.id === entry.messageId);
-                return (
-                  <div
-                    key={entry.messageId}
-                    className="flex items-start gap-3 p-2 rounded-xl bg-red-50 border border-red-100"
-                  >
+            <div className="space-y-3">
+              {sharedAlerts.map((alert) => (
+                <div
+                  key={alert.id}
+                  className={`p-3 rounded-xl border ${
+                    alert.status === "resolved"
+                      ? "bg-gray-50 border-gray-100"
+                      : "bg-red-50 border-red-100"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
                     <span
-                      className="text-xs font-bold px-2 py-0.5 rounded-full text-white flex-shrink-0 mt-0.5"
-                      style={{ background: LEVEL_COLORS[entry.score] }}
+                      className="text-xs font-bold px-2 py-0.5 rounded-full text-white"
+                      style={{ background: LEVEL_COLORS[alert.score] }}
                     >
-                      Lv{entry.score}
+                      Lv{alert.score}
                     </span>
-                    <div className="min-w-0">
-                      <p className="text-[10px] text-gray-400">{entry.date}</p>
-                      <p className="text-sm text-gray-700 truncate">
-                        {msg?.content ?? "（メッセージが見つかりません）"}
-                      </p>
-                      <p className="text-[10px] text-red-500 mt-0.5">
-                        {LEVEL_LABELS[entry.score]}
-                      </p>
-                    </div>
+                    <span className="text-[10px] text-gray-400">
+                      {new Date(alert.createdAt).toLocaleString("ja-JP")}
+                    </span>
+                    <span className="text-[10px] text-red-500">
+                      {LEVEL_LABELS[alert.score]}
+                    </span>
                   </div>
-                );
-              })}
+                  {alert.excerpt && (
+                    <p className="text-sm text-gray-700 mt-2">
+                      「{alert.excerpt}」
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2 mt-2">
+                    <label className="text-[10px] text-gray-400">
+                      対応状況
+                    </label>
+                    <select
+                      value={alert.status}
+                      onChange={(e) =>
+                        handleStatusChange(
+                          alert.id,
+                          e.target.value as AlertStatus,
+                        )
+                      }
+                      className="text-xs border border-gray-200 rounded-lg px-2 py-1 bg-white"
+                    >
+                      {(
+                        Object.entries(STATUS_LABELS) as [AlertStatus, string][]
+                      ).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <input
+                    type="text"
+                    defaultValue={alert.note ?? ""}
+                    placeholder="対応メモ（誰がどう対応したか）"
+                    onBlur={(e) => handleNoteSave(alert.id, e.target.value)}
+                    className="w-full mt-2 text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white placeholder:text-gray-300"
+                  />
+                </div>
+              ))}
             </div>
           )}
         </div>
 
-        {/* 最近の会話ログ */}
+        {/* 共有されなかったサイン（件数のみ） */}
         <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
-          <h2 className="text-sm font-semibold text-gray-600 mb-3">
-            最近の会話（直近10件）
+          <h2 className="text-sm font-semibold text-gray-600 mb-2">
+            🔒 共有を選ばなかったサイン
           </h2>
-          <div className="space-y-2">
-            {messages
-              .slice(-10)
-              .reverse()
-              .map((m) => (
-                <div key={m.id} className="flex gap-2 text-sm">
-                  <span
-                    className={`flex-shrink-0 text-xs font-medium ${m.role === "user" ? "text-violet-600" : "text-amber-600"}`}
-                  >
-                    {m.role === "user" ? "ユーザー" : "ハル"}
-                  </span>
-                  <p className="text-gray-600 truncate">{m.content}</p>
-                </div>
-              ))}
-          </div>
+          <p className="text-2xl font-bold text-gray-800">
+            {declinedCount}
+            <span className="text-sm font-normal text-gray-400 ml-1">件</span>
+          </p>
+          <p className="text-xs text-gray-400 mt-1">
+            本人のプライバシー保護のため、内容は記録・表示されません。件数が多い場合は、日々の声かけなど会話以外の形での見守りを検討してください
+          </p>
         </div>
 
         {/* データ削除 */}
