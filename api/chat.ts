@@ -181,8 +181,11 @@ let _ratelimiter: {
 let _ratelimiterReady = false;
 
 async function checkRateLimit(ip: string): Promise<boolean> {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  // Upstash を手動登録した場合は UPSTASH_*、Vercel Marketplace 統合の場合は
+  // KV_* 系の変数名で注入されるため、両方に対応する
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
   if (!url || !token) return true; // 環境変数未設定 → スキップ（開発環境等）
 
   if (!_ratelimiterReady) {
